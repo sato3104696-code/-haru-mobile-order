@@ -20,10 +20,11 @@ header{padding:28px 2px 18px;display:flex;justify-content:space-between;align-it
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:flex-end;z-index:10}.sheet{width:100%;max-height:88vh;overflow:auto;background:#181815;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}.sheetinner{max-width:688px;margin:auto}.sheet h2{margin:0 0 14px}.row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 textarea{width:100%;min-height:80px;margin:14px 0;border:1px solid var(--line);background:#11110f;color:var(--text);border-radius:12px;padding:12px;font:inherit}.primary,.ghost{width:100%;border-radius:14px;padding:15px;font-weight:800;font-size:16px;margin-top:8px}.primary{border:0;background:var(--gold);color:#1c180f}.ghost{border:1px solid var(--line);background:transparent;color:var(--text)}
 .center{text-align:center;padding:44px 8px}.big{font-size:42px;margin-bottom:12px}.status{display:inline-block;margin:10px 0;padding:8px 12px;border-radius:999px;background:#24241f;color:var(--gold);font-size:13px}.err{color:var(--danger)}.loading{padding:50px 0;text-align:center;color:var(--muted)}
+.checkout-request{margin:16px 0 0}.checkout-btn{color:var(--gold);border-color:var(--gold);font-weight:700;font-size:16px;padding:13px}.checkout-btn:disabled{opacity:.6}.checkout-btn[hidden],#checkoutMessage[hidden]{display:none}#checkoutMessage{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}#checkoutMessage:empty{display:none}
 </style>
 </head>
 <body>
-<div class="shell"><header><div><div class="brand">晴</div><div class="sub">COURSE DRINK ORDER</div></div><div class="seat" id="seat">お席を確認中…</div></header><div id="content"><div class="loading">ドリンクを読み込んでいます…</div></div></div>
+<div class="shell"><header><div><div class="brand">晴</div><div class="sub">COURSE DRINK ORDER</div></div><div class="seat" id="seat">お席を確認中…</div></header><div class="checkout-request"><button class="ghost checkout-btn" id="checkoutRequest" type="button" hidden>お会計をお願いします</button><p id="checkoutMessage" aria-live="polite" hidden></p></div><div id="content"><div class="loading">ドリンクを読み込んでいます…</div></div></div>
 <div class="cartbar" id="cartbar" style="display:none"><div class="cartinner"><button class="orderBtn" id="openCart"><span id="cartCount">0点</span><span id="cartTotal">¥0</span></button></div></div>
 <div class="overlay" id="overlay"><div class="sheet"><div class="sheetinner"><h2>ドリンクのご注文</h2><div id="cartRows"></div><textarea id="orderNote" maxlength="500" placeholder="お店への伝言があれば入力してください（任意）"></textarea><button class="primary" id="submitOrder">この内容で注文する</button><button class="ghost" id="closeCart">戻る</button></div></div></div>
 <script>
@@ -41,10 +42,45 @@ async function rpc(name,body){const r=await fetch(SUPABASE+'/rest/v1/rpc/'+name,
 function updateBar(){const rows=Object.entries(cart).filter(x=>x[1]>0);const count=rows.reduce((s,x)=>s+x[1],0);const total=rows.reduce((s,[id,q])=>s+(menu.find(m=>m.id===id)?.price||0)*q,0);document.getElementById('cartbar').style.display=count?'block':'none';document.getElementById('cartCount').textContent=count+'点';document.getElementById('cartTotal').textContent=yen(total);}
 function renderMenu(){let out='<div class="catTitle">お飲み物</div>';if(!menu.length)out+='<div class="center">現在ご注文いただけるドリンクはありません。</div>';for(const i of menu){out+='<div class="item"><div><h3>'+esc(i.name)+'</h3>'+(i.description?'<p class="desc">'+esc(i.description)+'</p>':'')+'<div class="price">'+yen(i.price)+'</div></div><div class="stepper"><button data-act="minus" data-id="'+esc(i.id)+'">−</button><span class="qty" id="q-'+esc(i.id)+'">'+(cart[i.id]||0)+'</span><button data-act="plus" data-id="'+esc(i.id)+'">＋</button></div></div>';}document.getElementById('content').innerHTML=out;document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;cart[id]=Math.max(0,(cart[id]||0)+(b.dataset.act==='plus'?1:-1));document.getElementById('q-'+id).textContent=cart[id];updateBar();});}
 function renderCart(){let out='';for(const [id,q] of Object.entries(cart).filter(x=>x[1]>0)){const i=menu.find(m=>m.id===id);if(i)out+='<div class="row"><div>'+esc(i.name)+' × '+q+'</div><strong>'+yen(i.price*q)+'</strong></div>';}document.getElementById('cartRows').innerHTML=out;document.getElementById('overlay').style.display='flex';}
-async function init(){if(!tableToken){document.getElementById('seat').textContent='席情報なし';document.getElementById('content').innerHTML='<div class="center"><div class="big">⚠️</div><p class="err">テーブルQRからアクセスしてください。</p></div>';return;}try{const [tables,items]=await Promise.all([rpc('lookup_dining_table',{p_token:tableToken}),rest('menu_items?select=id,name,description,category,price,sort_order&is_available=eq.true&order=sort_order.asc,name.asc')]);if(!tables.length)throw Error('invalid_table');table=tables[0];menu=(items||[]).filter(i=>i.category==='お飲み物');document.getElementById('seat').textContent='お席：'+table.name;renderMenu();}catch(e){console.error(e);document.getElementById('seat').textContent='読み込みエラー';document.getElementById('content').innerHTML='<div class="center"><div class="big">⚠️</div><p class="err">このQRは現在ご利用いただけません。</p></div>';}}
+async function init(){if(!tableToken){document.getElementById('seat').textContent='席情報なし';document.getElementById('content').innerHTML='<div class="center"><div class="big">⚠️</div><p class="err">テーブルQRからアクセスしてください。</p></div>';return;}try{const [tables,items]=await Promise.all([rpc('lookup_dining_table',{p_token:tableToken}),rest('menu_items?select=id,name,description,category,price,sort_order&is_available=eq.true&order=sort_order.asc,name.asc')]);if(!tables.length)throw Error('invalid_table');table=tables[0];configureCheckout(items);menu=(items||[]).filter(i=>i.category==='お飲み物');document.getElementById('seat').textContent='お席：'+table.name;renderMenu();}catch(e){console.error(e);document.getElementById('seat').textContent='読み込みエラー';document.getElementById('content').innerHTML='<div class="center"><div class="big">⚠️</div><p class="err">このQRは現在ご利用いただけません。</p></div>';}}
 document.getElementById('openCart').onclick=renderCart;document.getElementById('closeCart').onclick=()=>document.getElementById('overlay').style.display='none';document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')e.currentTarget.style.display='none';};
 document.getElementById('submitOrder').onclick=async function(){const btn=this;const items=Object.entries(cart).filter(x=>x[1]>0).map(([id,q])=>({menu_item_id:id,quantity:q}));if(!items.length)return;btn.disabled=true;btn.textContent='送信中…';try{const res=await rpc('place_mobile_order',{p_table_token:tableToken,p_items:items,p_note:document.getElementById('orderNote').value});fetch(SUPABASE+'/functions/v1/haru-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({table_token:tableToken})}).catch(()=>{});document.getElementById('overlay').style.display='none';document.getElementById('cartbar').style.display='none';showOrder(res.order.public_token);}catch(e){alert(String(e.message||'').includes('menu_changed')?'メニュー内容が更新されました。画面を再読み込みしてください。':'注文を送信できませんでした。もう一度お試しください。');btn.disabled=false;btn.textContent='この内容で注文する';}};
 function showOrder(token){document.getElementById('content').innerHTML='<div class="center"><div class="big">✓</div><h2>ご注文を承りました</h2><div class="status" id="status">受付済み</div><p class="desc">注文状況はこの画面で確認できます。</p><button class="ghost" id="backMenu">追加注文する</button></div>';document.getElementById('backMenu').onclick=()=>{cart={};const btn=document.getElementById('submitOrder');btn.disabled=false;btn.textContent='この内容で注文する';document.getElementById('orderNote').value='';renderMenu();updateBar();};const labels={pending:'受付済み',accepted:'確認済み',preparing:'調理中',served:'提供済み',cancelled:'キャンセル'};async function poll(){try{const r=await api('/order?token='+encodeURIComponent(token));const el=document.getElementById('status');if(el)el.textContent=labels[r.order.status]||r.order.status;}catch(e){console.warn(e);}}poll();setInterval(poll,8000);}
+const CHECKOUT_NAME='お会計をお願いします';
+let checkoutItem=null,checkoutBusy=false,checkoutUntil=0,checkoutTimer=null;
+const checkoutBtn=document.getElementById('checkoutRequest');
+const checkoutMessage=document.getElementById('checkoutMessage');
+const checkoutKey=()=> 'haru-checkout-until:'+tableToken;
+function readCheckoutUntil(){try{return Number(localStorage.getItem(checkoutKey()))||0}catch(e){return 0}}
+function refreshCheckout(){
+  checkoutBtn.hidden=!checkoutItem;checkoutMessage.hidden=!checkoutItem;
+  if(!checkoutItem)return;
+  checkoutUntil=Math.max(checkoutUntil,readCheckoutUntil());
+  const remaining=checkoutUntil-Date.now();
+  checkoutBtn.disabled=checkoutBusy||remaining>0;
+  checkoutBtn.textContent=checkoutBusy?'送信中…':remaining>0?'お会計の依頼済み':'お会計をお願いします';
+  checkoutMessage.textContent=remaining>0?'お会計のご依頼を受け付けました。少々お待ちください。':'';
+  clearTimeout(checkoutTimer);
+  if(remaining>0)checkoutTimer=setTimeout(refreshCheckout,remaining+50);
+}
+function configureCheckout(items){
+  checkoutItem=(items||[]).find(i=>i.name===CHECKOUT_NAME&&i.category==='お会計'&&Number(i.price)===0)||null;
+  refreshCheckout();
+}
+checkoutBtn.onclick=async()=>{
+  if(!checkoutItem||checkoutBusy||Math.max(checkoutUntil,readCheckoutUntil())>Date.now())return;
+  if(!window.confirm('お会計をお願いしますか？'))return;
+  checkoutBusy=true;refreshCheckout();
+  try{
+    await rpc('place_mobile_order',{p_table_token:tableToken,p_items:[{menu_item_id:checkoutItem.id,quantity:1}],p_note:'お会計のご依頼'});
+    checkoutUntil=Date.now()+120000;
+    try{localStorage.setItem(checkoutKey(),String(checkoutUntil))}catch(e){}
+    fetch(SUPABASE+'/functions/v1/haru-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({table_token:tableToken})}).catch(()=>{});
+  }catch(e){alert('お会計のご依頼を送信できませんでした。もう一度お試しください。')}
+  finally{checkoutBusy=false;refreshCheckout()}
+};
+window.addEventListener('storage',e=>{if(e.key===checkoutKey()&&checkoutItem)refreshCheckout()});
+
 init();
 </script>
 </body>
