@@ -40,7 +40,11 @@ const S='https://ickhawaosoangozvmbbd.supabase.co';
 const K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlja2hhd2Fvc29hbmdvenZtYmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4ODMyNzgsImV4cCI6MjEwNDQ1OTI3OH0.SP-bTOyMICqIdB-A3Z7hSh4Pw_URurlwEzEhGI8h9Z4';
 const MENU_ADMIN=S+'/functions/v1/haru-menu-admin';
 
-let pin=sessionStorage.getItem('haru_staff_pin')||'',tab='orders',timer=null,lastIds=new Set(),initialized=false,audioCtx=null,sound=false,currentMenu=null,menuCache=[];
+const PIN_KEY='haru_staff_pin';
+function readPin(){try{return localStorage.getItem(PIN_KEY)||sessionStorage.getItem(PIN_KEY)||''}catch{return ''}}
+function rememberPin(){try{localStorage.setItem(PIN_KEY,pin);sessionStorage.removeItem(PIN_KEY)}catch{try{sessionStorage.setItem(PIN_KEY,pin)}catch{}}}
+function forgetPin(){try{localStorage.removeItem(PIN_KEY)}catch{}try{sessionStorage.removeItem(PIN_KEY)}catch{}}
+let pin=readPin(),tab='orders',timer=null,lastIds=new Set(),initialized=false,audioCtx=null,sound=false,currentMenu=null,menuCache=[];
 const lab={pending:'受付済み',accepted:'確認済み',preparing:'調理中',served:'提供済み',cancelled:'キャンセル'};
 const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,8 +53,8 @@ const CATS=['本日のおすすめ','前菜・酒肴','焼物・揚物','ステ�
 async function rpc(n,b){let r=await fetch(S+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)}),j=null;try{j=await r.json()}catch{}if(!r.ok)throw Error(j?.message||'error');return j}
 async function menuAdmin(body){let r=await fetch(MENU_ADMIN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,pin})}),j=null;try{j=await r.json()}catch{}if(!r.ok)throw Error(j?.error||'menu_admin_error');return j}
 
-function login(){app.innerHTML='<div class="login"><h2>スタッフログイン</h2><input class="loginInput" id="p" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="primary full" id="go">開く</button><div id="err"></div></div>';go.onclick=async()=>{pin=p.value.trim();try{await rpc('staff_list_orders',{p_pin:pin});sessionStorage.setItem('haru_staff_pin',pin);show()}catch{err.textContent='PINが違います'}}}
-function shell(){app.innerHTML='<div class="tabs">'+[['orders','注文'],['tables','席・会計'],['menu','メニュー管理'],['history','注文履歴'],['sales','売上']].map(x=>`<button class="tab ${tab==x[0]?'on':''}" data-tab="${x[0]}">${x[1]}</button>`).join('')+'</div><div class="tools"><button class="ghost" id="reload">更新</button><button class="ghost" id="sound">'+(sound?'🔔 通知音 ON':'🔕 通知音')+'</button><button class="ghost" id="logout">ログアウト</button></div><div id="view"></div>';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shell();load()});reload.onclick=load;document.getElementById("sound").onclick=enableSound;logout.onclick=()=>{sessionStorage.clear();clearInterval(timer);pin='';login()}}
+function login(){app.innerHTML='<div class="login"><h2>スタッフログイン</h2><input class="loginInput" id="p" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="primary full" id="go">開く</button><div id="err"></div></div>';go.onclick=async()=>{pin=p.value.trim();try{await rpc('staff_list_orders',{p_pin:pin});rememberPin();show()}catch{err.textContent='PINが違います'}}}
+function shell(){app.innerHTML='<div class="tabs">'+[['orders','注文'],['tables','席・会計'],['menu','メニュー管理'],['history','注文履歴'],['sales','売上']].map(x=>`<button class="tab ${tab==x[0]?'on':''}" data-tab="${x[0]}">${x[1]}</button>`).join('')+'</div><div class="tools"><button class="ghost" id="reload">更新</button><button class="ghost" id="sound">'+(sound?'🔔 通知音 ON':'🔕 通知音')+'</button><button class="ghost" id="logout">ログアウト</button></div><div id="view"></div>';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shell();load()});reload.onclick=load;document.getElementById("sound").onclick=enableSound;logout.onclick=()=>{forgetPin();clearInterval(timer);pin='';initialized=false;lastIds.clear();login()}}
 async function enableSound(){try{if(!sound){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();sound=true;beep()}else{sound=false}document.getElementById('sound').textContent=sound?'🔔 通知音 ON':'🔕 通知音'}catch(e){sound=false;document.getElementById('sound').textContent='🔕 通知音';alert('通知音を有効にできませんでした：'+e.message)}}
 function beep(){if(!sound||!audioCtx)return;[880,1046,1318].forEach((f,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+i*.2;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.16)})}
 async function status(id,s){if(s==='cancelled'&&!confirm('この注文をキャンセルしますか？'))return;await rpc('staff_update_order_status',{p_pin:pin,p_order_id:id,p_status:s});load()}
@@ -89,5 +93,6 @@ function show(){shell();load();clearInterval(timer);timer=setInterval(()=>{if(ta
 
 closeMenu.onclick=closeMenuForm;saveMenu.onclick=saveMenuForm;menuModal.onclick=e=>{if(e.target===menuModal)closeMenuForm()};
 document.getElementById('billSave').onclick=saveBillForm;document.getElementById('billClose').onclick=closeBillForm;document.getElementById('billPrice').oninput=billCalc;document.getElementById('billQty').oninput=billCalc;document.getElementById('billModal').onclick=e=>{if(e.target===document.getElementById('billModal'))closeBillForm()};
-pin?show():login();
+async function restoreLogin(){if(!pin){login();return}app.textContent='認証を確認中…';try{await rpc('staff_list_orders',{p_pin:pin});rememberPin();show()}catch(e){if(/invalid.pin|wrong.pin|unauthorized|forbidden/i.test(String(e.message)))forgetPin();pin='';login();document.getElementById('err').textContent='認証を確認できませんでした。再度ログインしてください。'}}
+restoreLogin();
 </script></body></html>
