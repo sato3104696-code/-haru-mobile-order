@@ -40,7 +40,7 @@ const SUPABASE='https://ickhawaosoangozvmbbd.supabase.co';
 const ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlja2hhd2Fvc29hbmdvenZtYmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4ODMyNzgsImV4cCI6MjEwNDQ1OTI3OH0.SP-bTOyMICqIdB-A3Z7hSh4Pw_URurlwEzEhGI8h9Z4';
 const API=SUPABASE+'/functions/v1/haru-order-api';
 const params=new URLSearchParams(location.search);const tableToken=params.get('token');let menu=[],table=null,cart={},currentCategory=null;
-const CATEGORY_ORDER=['おすすめ','前菜','刺身','馬刺し','焼物','揚物','肉','一品','ご飯','麺類','ピザ','デザート','ビール','ハイボール','サワー','焼酎','日本酒','ワイン','ドリンク','その他'];
+const CATEGORY_ORDER=['お飲み物','本日のおすすめ','前菜・酒肴','焼物・揚物','ステーキ・肉','ご飯・ピザ・麺類','デザート','飲み物','おすすめ','前菜','刺身','馬刺し','焼物','揚物','肉','一品','ご飯','麺類','ピザ','ビール','ハイボール','サワー','焼酎','日本酒','ワイン','ドリンク','その他'];
 const yen=n=>'¥'+Number(n).toLocaleString('ja-JP');
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(path,opts){const r=await fetch(API+path,opts||{});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'request_failed');return j}
