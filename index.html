@@ -32,7 +32,7 @@ textarea{width:100%;min-height:80px;margin:14px 0;border:1px solid var(--line);b
 </style>
 </head>
 <body>
-<div class="shell"><header><div><div class="brand">晴</div><div class="sub">MOBILE ORDER</div></div><div class="seat" id="seat">お席を確認中…</div></header><div class="checkout-request"><button class="ghost checkout-btn" id="checkoutRequest" type="button" hidden>お会計をお願いします</button><p id="checkoutMessage" aria-live="polite" hidden></p></div><div id="content"><div class="loading">メニューを読み込んでいます…</div></div></div>
+<div class="shell"><header><div><div class="brand">晴</div><div class="sub">MOBILE ORDER</div></div><div class="seat" id="seat">お席を確認中…</div></header><div class="checkout-request"><button class="ghost checkout-btn" id="checkoutRequest" type="button" hidden>お会計</button><p id="checkoutMessage" aria-live="polite" hidden></p></div><div id="content"><div class="loading">メニューを読み込んでいます…</div></div></div>
 <div class="cartbar" id="cartbar" style="display:none"><div class="cartinner"><button class="orderBtn" id="openCart"><span id="cartCount">0点</span><span id="cartTotal">¥0</span></button></div></div>
 <div class="overlay" id="overlay"><div class="sheet"><div class="sheetinner"><h2>ご注文内容</h2><div id="cartRows"></div><textarea id="orderNote" maxlength="500" placeholder="お店への伝言があれば入力してください（任意）"></textarea><button class="primary" id="submitOrder">この内容で注文する</button><button class="secondary" id="closeCart">戻る</button></div></div></div>
 <script>
@@ -67,7 +67,7 @@ function refreshCheckout(){
   checkoutUntil=Math.max(checkoutUntil,readCheckoutUntil());
   const remaining=checkoutUntil-Date.now();
   checkoutBtn.disabled=checkoutBusy||remaining>0;
-  checkoutBtn.textContent=checkoutBusy?'送信中…':remaining>0?'お会計の依頼済み':'お会計をお願いします';
+  checkoutBtn.textContent=checkoutBusy?'送信中…':remaining>0?'お会計の依頼済み':'お会計';
   checkoutMessage.textContent=remaining>0?'お会計のご依頼を受け付けました。少々お待ちください。':'';
   clearTimeout(checkoutTimer);
   if(remaining>0)checkoutTimer=setTimeout(refreshCheckout,remaining+50);
