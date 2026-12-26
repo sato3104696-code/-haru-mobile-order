@@ -44,7 +44,7 @@ let pin=sessionStorage.getItem('haru_staff_pin')||'',tab='orders',timer=null,las
 const lab={pending:'受付済み',accepted:'確認済み',preparing:'調理中',served:'提供済み',cancelled:'キャンセル'};
 const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=['本日のおすすめ','前菜・酒肴','焼物・揚物','ステーキ・肉','ご飯・ピザ・麺類','デザート','お飲み物'];
+const CATS=['本日のおすすめ','前菜・酒肴','焼物・揚物','ステーキ・肉','ご飯・ピザ・麺類','デザート','お飲み物','焼酎','キープボトル'];
 
 async function rpc(n,b){let r=await fetch(S+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)}),j=null;try{j=await r.json()}catch{}if(!r.ok)throw Error(j?.message||'error');return j}
 async function menuAdmin(body){let r=await fetch(MENU_ADMIN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,pin})}),j=null;try{j=await r.json()}catch{}if(!r.ok)throw Error(j?.error||'menu_admin_error');return j}
